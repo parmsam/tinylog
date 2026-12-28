@@ -67,6 +67,9 @@ export function cmFrom(v: { cm?: number; inches?: number }): number | undefined 
 export const weightInRange = (g: number) => g >= WEIGHT_RANGE_G[0] && g <= WEIGHT_RANGE_G[1];
 export const heightInRange = (cm: number) => cm >= HEIGHT_RANGE_CM[0] && cm <= HEIGHT_RANGE_CM[1];
 
+/** Measurements over time: the baby's weight and height, and the mother's weight. */
+export type GrowthKind = 'weight' | 'height' | 'momweight';
+
 export interface GrowthPoint {
   at: number;
   /** grams or cm */
@@ -75,8 +78,8 @@ export interface GrowthPoint {
 }
 
 /** Every measurement of one kind, oldest first, ignoring deleted entries and ones without a value. */
-export function growthSeries(events: LogEvent[], kind: 'weight' | 'height', now = Infinity): GrowthPoint[] {
-  const key = kind === 'weight' ? 'grams' : 'cm';
+export function growthSeries(events: LogEvent[], kind: GrowthKind, now = Infinity): GrowthPoint[] {
+  const key = kind === 'height' ? 'cm' : 'grams';
   const out: GrowthPoint[] = [];
   for (const e of events) {
     const v = e.detail?.[key];

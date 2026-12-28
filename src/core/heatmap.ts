@@ -1,3 +1,4 @@
+import { isParentEvent } from './cards';
 import { addDays, dayKey, dayRange } from './days';
 import type { LogEvent } from './types';
 
@@ -57,7 +58,7 @@ function columnsFor(e: LogEvent): HeatColumn[] {
  * Days before the first entry are left out so a new log isn't diluted.
  */
 export function hourHeatmap(events: LogEvent[], lastDay: string, days: number, dayStartHour: number, now: number): Heatmap {
-  const live = events.filter((e) => !e.deleted);
+  const live = events.filter((e) => !e.deleted && !isParentEvent(e));
   const first = live.reduce((m, e) => Math.min(m, e.at), Infinity);
   let fromDay = addDays(lastDay, -(days - 1));
   if (Number.isFinite(first)) {

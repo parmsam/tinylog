@@ -1,3 +1,4 @@
+import { isParentEvent } from './cards';
 import { dayTotals } from './daily';
 import { addDays, dayKey, dayRange } from './days';
 import type { LogEvent, SleepPlace } from './types';
@@ -80,7 +81,7 @@ function minutesOfDay(ts: number): number {
 }
 
 export function patterns(events: LogEvent[], lastDay: string, rangeDays: number, dayStartHour: number, now: number): Patterns {
-  const live = events.filter((e) => !e.deleted);
+  const live = events.filter((e) => !e.deleted && !isParentEvent(e));
   const today = dayKey(now, dayStartHour);
   const first = live.reduce((m, e) => Math.min(m, e.at), Infinity);
   const firstDay = Number.isFinite(first) ? dayKey(first, dayStartHour) : today;

@@ -3,6 +3,7 @@ import { dayKey, dayRange, overlap } from './days';
 import { ago, amount, clockTime, duration, shortDate, stopwatch, until } from './format';
 import { formatHeight, formatWeight, growthUnits } from './growth';
 import { medKey, medSummary } from './meds';
+import { cleanSnack, formatMomWeight } from './mom';
 import { diaperKind, poopSummary } from './poop';
 import { parseVaccines, vaccineSummary } from './vaccines';
 import { tempSummary, tempUnit } from './temperature';
@@ -56,6 +57,12 @@ export function summary(e: LogEvent, prefs: SummaryPrefs): string {
       break;
     case 'weight':
       if (d.grams) bits.push(formatWeight(d.grams, growthUnits(prefs)));
+      break;
+    case 'momweight':
+      if (d.grams) bits.push(formatMomWeight(d.grams, growthUnits(prefs)));
+      break;
+    case 'snack':
+      if (cleanSnack(d.snack)) bits.push(cleanSnack(d.snack));
       break;
     case 'height':
       if (d.cm) bits.push(formatHeight(d.cm, growthUnits(prefs)));
@@ -195,10 +202,16 @@ export function cardStatus(card: CardDef, events: LogEvent[], day: string, now: 
       return { primary: 'Add a visit', secondary: '', ongoing: false };
     }
     case 'weight':
+    case 'momweight':
     case 'height': {
       // The latest measurement and when it was taken. No change-since-last: deltas read as judgments.
-      if (!last) return { primary: card.id === 'weight' ? 'Add a weight' : 'Add a height', secondary: '', ongoing: false };
+      if (!last) return { primary: card.id === 'height' ? 'Add a height' : 'Add a weight', secondary: '', ongoing: false };
       return { primary: summary(last, prefs) || '—', secondary: `${shortDate(last.at)} · ${ago(last.at, now)}`, ongoing: false };
+    }
+    case 'snack': {
+      if (!last) return { primary: 'Tap to log', secondary: 'hold to say what', ongoing: false };
+      const n = inDay.filter((e) => e.at <= now).length;
+      return { primary: ago(last.at, now), secondary: [summary(last, prefs), t(last.at), n ? `${n} today` : ''].filter(Boolean).join(' · '), ongoing: false };
     }
     case 'mood': {
       // Today's latest check-in; an earlier day's mood isn't carried onto today's card.
@@ -273,11 +286,14 @@ function pastStatus(
     case 'doctor':
       return n ? { primary: plural(n, 'visit'), secondary: inDay[0].detail?.note ?? '', ongoing: false } : none;
     case 'weight':
+    case 'momweight':
     case 'height': {
       if (!n) return none;
       const latest = inDay.reduce((a, b) => (b.at > a.at ? b : a));
       return { primary: summary(latest, prefs) || '—', secondary: n > 1 ? `${n} measurements` : '', ongoing: false };
     }
+    case 'snack':
+      return n ? { primary: plural(n, 'snack'), secondary: inDay.map((e) => summary(e, prefs)).filter(Boolean).join(', '), ongoing: false } : none;
     case 'mood': {
       if (!n) return none;
       const m = moodInfo(inDay.reduce((a, b) => (b.at > a.at ? b : a)).detail?.mood);

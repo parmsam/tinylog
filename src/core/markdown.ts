@@ -1,4 +1,4 @@
-import { cardFor } from './cards';
+import { cardFor, isParentEvent } from './cards';
 import { addDays, dayDate, dayRange, eventsForDay } from './days';
 import { dayTotals, type DayTotals } from './daily';
 import { amount, clockTime, dayTitle, duration } from './format';
@@ -61,9 +61,9 @@ export function toMarkdown(
   const range = fromDay === toDay ? dayTitle(dayDate(toDay)) : `${dayTitle(dayDate(fromDay))} – ${dayTitle(dayDate(toDay))}`;
   const out = [`# ${name ? `${name}'s log` : 'Baby log'} · ${range}`, ''];
   for (let day = toDay; day >= fromDay; day = addDays(day, -1)) {
-    // The parent's mood check-ins stay out of the baby's log (it's for checkups); they have their own export in Trends.
+    // The parent's own entries (mood, weight, snacks) stay out of the baby's log: it's for checkups. They're in Trends.
     const list = eventsForDay(events, day, prefs.dayStartHour, now)
-      .filter((e) => e.type !== 'mood')
+      .filter((e) => !isParentEvent(e))
       .sort((a, b) => a.at - b.at);
     const note = notes[day]?.text?.trim();
     out.push(`## ${dayTitle(dayDate(day))}`, '');

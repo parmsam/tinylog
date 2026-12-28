@@ -3,6 +3,7 @@ import { createEvent } from '../core/events';
 import { ago, fromLocalInput, fromMl, toLocalInput, toMl } from '../core/format';
 import { cmFrom, CM_PER_IN, formatHeight, formatWeight, gramsFrom, growthUnits, heightInRange, toLbOz, weightInRange } from '../core/growth';
 import { cleanMedName, DOSE_UNITS, formatDose, MAX_MED_NAME, parseDose, recentMeds } from '../core/meds';
+import { cleanSnack, formatMomWeight, MAX_SNACK, momWeightIn, momWeightInRange, recentSnacks } from '../core/mom';
 import { formatTemp, parseTempSite, TEMP_SITES, tempFrom, tempIn, tempInRange, tempUnit } from '../core/temperature';
 import { parsePoopAmount, parsePoopColor, POOP_AMOUNTS, POOP_COLORS } from '../core/poop';
 import { MAX_VACCINE_NAME, parseVaccines, vaccineOptions } from '../core/vaccines';
@@ -58,6 +59,8 @@ function chips<T extends string>(name: string, options: readonly (readonly [T, s
     .join('')}</div></fieldset>`;
 }
 
+const FOR_MOM = '<p class="hint mood-for">This one’s about you, not the baby.</p>';
+
 function moodFields(d: Detail): string {
   const faces = seg(
     'mood',
@@ -65,7 +68,7 @@ function moodFields(d: Detail): string {
     d.mood ? String(d.mood) : undefined,
     'How are you feeling?',
   ).replace('class="seg"', 'class="seg mood-seg"');
-  return `<p class="hint mood-for">This one’s about you, not the baby.</p>` + faces + chips('feelings', FEELINGS, d.feelings, 'Any of these? (optional)') + supportHtml();
+  return FOR_MOM + faces + chips('feelings', FEELINGS, d.feelings, 'Any of these? (optional)') + supportHtml();
 }
 
 /**
@@ -92,6 +95,23 @@ function medFields(d: Detail): string {
     <datalist id="med-names">${names.map((m) => `<option value="${esc(m.name)}"></option>`).join('')}</datalist>
     <div class="row">${numField('dose', 'Dose', d.dose, 'any', 'optional')}${seg('doseUnit', DOSE_UNITS, d.doseUnit, 'Unit')}</div>
     <p class="hint">A record of what was given. For doses and timing, follow the label or your doctor.</p>`;
+}
+
+/** The mother's snack: what it was is optional; recent ones are one tap away. No amounts or calories. */
+function snackFields(d: Detail): string {
+  const now = Date.now();
+  const recent = recentSnacks(app.get().events, now);
+  const picks = recent.length
+    ? `<fieldset class="field"><legend>Recent</legend><div class="med-picks">${recent
+        .map(
+          (s) =>
+            `<button type="button" class="med-pick" aria-pressed="false" data-snack="${esc(s.name)}"><span class="med-pick-name">${esc(s.name)}</span><span class="med-pick-ago">${ago(s.at, now)}</span></button>`,
+        )
+        .join('')}</div></fieldset>`
+    : '';
+  return `${FOR_MOM}${picks}
+    <label class="field"><span class="field-label">What was it?</span>
+      <input type="text" name="snack" maxlength="${MAX_SNACK}" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" value="${esc(d.snack ?? '')}" placeholder="optional · e.g. Apple" /></label>`;
 }
 
 /**
@@ -175,12 +195,13 @@ function numField(name: string, label: string, value: number | string | undefine
 /** "last 7.2 kg" as a placeholder, so the previous measurement is in view (never prefilled: it'd be easy to save unchanged). */
 function lastHint(card: CardDef): string {
   const last = lastFor(app.get().events, card, Date.now());
+  if (card.id === 'momweight') return last?.detail?.grams ? `last ${formatMomWeight(last.detail.grams, growthUnits(settings.get()))}` : '';
   const s = last ? (card.id === 'weight' ? last.detail?.grams && formatWeight(last.detail.grams, growthUnits(settings.get())) : last.detail?.cm && formatHeight(last.detail.cm, growthUnits(settings.get()))) : '';
   return s ? `last ${s}` : '';
 }
 
 function unitSeg(card: CardDef, units: GrowthUnits): string {
-  const opts: [GrowthUnits, string][] = card.id === 'weight' ? [['metric', 'kg'], ['imperial', 'lb · oz']] : [['metric', 'cm'], ['imperial', 'in']];
+  const opts: [GrowthUnits, string][] = card.id === 'weight' ? [['metric', 'kg'], ['imperial', 'lb · oz']] : card.id === 'momweight' ? [['metric', 'kg'], ['imperial', 'lb']] : [['metric', 'cm'], ['imperial', 'in']];
   return seg('gunit', opts, units, 'Units');
 }
 
@@ -193,6 +214,12 @@ function weightFields(card: CardDef, d: Detail, units: GrowthUnits): string {
   return numField('kg', 'Weight (kg)', d.grams ? Math.round(d.grams) / 1000 : undefined, '0.001', hint);
 }
 
+/** Adult scales show decimal pounds, so there's one field either way. */
+function momWeightFields(card: CardDef, d: Detail, units: GrowthUnits): string {
+  const [name, unit] = units === 'imperial' ? ['lb', 'lb'] : ['kg', 'kg'];
+  return numField(name, `Weight (${unit})`, d.grams ? momWeightIn(d.grams, units) : undefined, '0.01', lastHint(card));
+}
+
 function heightFields(card: CardDef, d: Detail, units: GrowthUnits): string {
   const hint = lastHint(card);
   if (units === 'imperial') return numField('inches', 'Height (in)', d.cm ? Math.round((d.cm / CM_PER_IN) * 100) / 100 : undefined, '0.01', hint);
@@ -203,6 +230,7 @@ function heightFields(card: CardDef, d: Detail, units: GrowthUnits): string {
 function conversion(card: CardDef, d: Detail, units: GrowthUnits): string {
   const other: GrowthUnits = units === 'metric' ? 'imperial' : 'metric';
   if (card.id === 'weight' && d.grams) return `= ${formatWeight(d.grams, other)}`;
+  if (card.id === 'momweight' && d.grams) return `= ${formatMomWeight(d.grams, other)}`;
   if (card.id === 'height' && d.cm) return `= ${formatHeight(d.cm, other)}`;
   return '';
 }
@@ -234,6 +262,10 @@ function fieldsFor(card: CardDef, d: Detail, units: GrowthUnits, tUnit: TempUnit
       return unitSeg(card, units) + weightFields(card, d, units) + `<p class="hint conv" data-conv aria-live="polite">${conversion(card, d, units)}</p>`;
     case 'height':
       return unitSeg(card, units) + heightFields(card, d, units) + `<p class="hint conv" data-conv aria-live="polite">${conversion(card, d, units)}</p>`;
+    case 'momweight':
+      return FOR_MOM + unitSeg(card, units) + momWeightFields(card, d, units) + `<p class="hint conv" data-conv aria-live="polite">${conversion(card, d, units)}</p>`;
+    case 'snack':
+      return snackFields(d);
     case 'mood':
       return moodFields(d);
     case 'med':
@@ -339,6 +371,8 @@ function read(form: HTMLFormElement, draft: Draft): Draft {
   }
   const med = cleanMedName(str('med'));
   if (med) detail.med = med;
+  const snack = cleanSnack(str('snack'));
+  if (snack) detail.snack = snack;
   const dose = parseDose(str('dose'));
   if (dose) detail.dose = dose;
   const doseUnit = str('doseUnit') as DoseUnit | undefined;
@@ -396,7 +430,11 @@ function detailFor(card: CardDef, d: Detail): Detail {
     case 'pump':
       Object.assign(out, { side: d.side, amount: d.amount });
       break;
+    case 'snack':
+      if (d.snack) out.snack = d.snack;
+      break;
     case 'weight':
+    case 'momweight':
       out.grams = d.grams;
       break;
     case 'height':
@@ -485,6 +523,12 @@ export function openSheet(opts: SheetOpts) {
       f.querySelectorAll('.med-pick').forEach((b) => b.setAttribute('aria-pressed', String(b === pick)));
       return;
     }
+    const snackPick = t.closest<HTMLElement>('[data-snack]');
+    if (snackPick) {
+      form().querySelector<HTMLInputElement>('[name="snack"]')!.value = snackPick.dataset.snack ?? '';
+      form().querySelectorAll('.med-pick').forEach((b) => b.setAttribute('aria-pressed', String(b === snackPick)));
+      return;
+    }
     if (t === dialog || t.closest('[data-close]')) dialog.close();
     else if (t.closest('[data-delete]') && existing) {
       void removeEntry(existing.id, { beforeToast: () => dialog.close() });
@@ -508,6 +552,10 @@ export function openSheet(opts: SheetOpts) {
     if (chosen.id === 'weight') {
       if (!draft.detail.grams) return fail('Enter the weight.');
       if (!weightInRange(draft.detail.grams)) return fail('That weight looks off. Check the number, and the units in Settings.');
+    }
+    if (chosen.id === 'momweight') {
+      if (!draft.detail.grams) return fail('Enter the weight.');
+      if (!momWeightInRange(draft.detail.grams)) return fail('That weight looks off. Check the number and the kg / lb switch.');
     }
     if (chosen.id === 'mood' && !draft.detail.mood) return fail('Pick how you’re feeling.');
     if (chosen.id === 'temp') {

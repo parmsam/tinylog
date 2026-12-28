@@ -35,6 +35,8 @@ export interface DayTotals {
   /** Vaccines given (each named one, or one per entry with none named). */
   vaccines: number;
   doctor: number;
+  /** The mother's snacks: not part of the baby's totals line or table. */
+  snacks: number;
 }
 
 export function dayTotals(events: LogEvent[], day: string, dayStartHour: number, now: number): DayTotals {
@@ -63,6 +65,7 @@ export function dayTotals(events: LogEvent[], day: string, dayStartHour: number,
     meds: 0,
     vaccines: 0,
     doctor: 0,
+    snacks: 0,
   };
   for (const e of events) {
     if (e.deleted) continue;
@@ -125,6 +128,9 @@ export function dayTotals(events: LogEvent[], day: string, dayStartHour: number,
         break;
       case 'doctor':
         if (starts) t.doctor++;
+        break;
+      case 'snack':
+        if (starts) t.snacks++;
         break;
     }
   }

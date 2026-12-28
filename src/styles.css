@@ -314,6 +314,9 @@ button {
   font-size: 0.78rem;
   color: var(--muted);
 }
+.med-pick[data-snack] {
+  --c-med: var(--c-snack);
+}
 .med-pick[aria-pressed='true'] {
   border-color: var(--text);
   background: color-mix(in oklab, var(--c-med) 28%, var(--surface));
@@ -1298,7 +1301,8 @@ table.totals thead th {
 .vaccine-chips span {
   overflow-wrap: anywhere;
 }
-.vaccine-table td {
+.vaccine-table td,
+.snack-table td:last-child {
   white-space: normal;
   min-width: 8em;
 }

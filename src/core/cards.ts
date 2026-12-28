@@ -20,7 +20,7 @@ export interface CardDef {
   offByDefault?: boolean;
 }
 
-export type CardId = 'feed' | 'wet' | 'dirty' | 'nap' | 'night' | 'tummy' | 'pump' | 'fussy' | 'spitup' | 'bath' | 'books' | 'music' | 'doctor' | 'weight' | 'height' | 'mood' | 'med' | 'vaccine' | 'temp';
+export type CardId = 'feed' | 'wet' | 'dirty' | 'nap' | 'night' | 'tummy' | 'pump' | 'fussy' | 'spitup' | 'bath' | 'books' | 'music' | 'doctor' | 'weight' | 'height' | 'mood' | 'med' | 'vaccine' | 'temp' | 'momweight' | 'snack';
 
 const of = (type: EventType) => (e: LogEvent) => e.type === type;
 
@@ -84,7 +84,14 @@ export const CARDS: readonly CardDef[] = [
   { id: 'height', label: 'Height', emoji: '📏', type: 'height', timed: false, sheetFirst: true, matches: of('height'), key: 'h' },
   // The parent's own check-in (postpartum mood), not the baby's: the label and a "For you" tag say so.
   { id: 'mood', label: 'Parent mood', emoji: '🌷', type: 'mood', timed: false, sheetFirst: true, matches: of('mood'), key: 'i', tag: 'For you' },
+  // The mother's own weight and snacks. A snack is one tap; hold (or Details) to say what it was.
+  { id: 'momweight', label: "Mom's weight", emoji: '👩', type: 'momweight', timed: false, sheetFirst: true, matches: of('momweight'), key: '1', tag: 'For you' },
+  { id: 'snack', label: "Mom's snacks", emoji: '🍎', type: 'snack', timed: false, matches: of('snack'), key: 'q', tag: 'For you' },
 ];
+
+const PARENT_TYPES: ReadonlySet<EventType> = new Set(['mood', 'momweight', 'snack']);
+/** The parent's own entries: kept out of the baby's Markdown, and they don't count as the start of the baby's log. */
+export const isParentEvent = (e: LogEvent) => PARENT_TYPES.has(e.type);
 
 /**
  * The cards in the order the home screen shows them: the saved order, with unknown ids dropped. A card

@@ -1,11 +1,12 @@
 import { dayKey } from '../core/days';
 import { shortDate } from '../core/format';
-import { formatHeight, formatWeight, G_PER_OZ, CM_PER_IN, growthSeries, growthUnits, type GrowthPoint } from '../core/growth';
+import { formatHeight, formatWeight, G_PER_OZ, CM_PER_IN, growthSeries, growthUnits, type GrowthKind, type GrowthPoint } from '../core/growth';
+import { formatMomWeight } from '../core/mom';
 import type { GrowthUnits, LogEvent, Settings } from '../core/types';
 import { niceTicks } from './geom';
 
 type Prefs = Pick<Settings, 'units' | 'dayStartHour'> & Partial<Pick<Settings, 'growthUnits'>>;
-type Kind = 'weight' | 'height';
+type Kind = GrowthKind;
 
 const W = 320;
 const H = 160;
@@ -15,20 +16,20 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /** The number plotted, in the unit the axis is labelled in (kg / lb, cm / in). */
 function display(kind: Kind, value: number, units: GrowthUnits): number {
-  if (kind === 'weight') return units === 'imperial' ? value / (G_PER_OZ * 16) : value / 1000;
+  if (kind !== 'height') return units === 'imperial' ? value / (G_PER_OZ * 16) : value / 1000;
   return units === 'imperial' ? value / CM_PER_IN : value;
 }
 
 export function axisUnit(kind: Kind, units: GrowthUnits): string {
-  if (kind === 'weight') return units === 'imperial' ? 'lb' : 'kg';
+  if (kind !== 'height') return units === 'imperial' ? 'lb' : 'kg';
   return units === 'imperial' ? 'in' : 'cm';
 }
 
-const text = (kind: Kind, v: number, units: GrowthUnits) => (kind === 'weight' ? formatWeight(v, units) : formatHeight(v, units));
+const text = (kind: Kind, v: number, units: GrowthUnits) => (kind === 'weight' ? formatWeight(v, units) : kind === 'momweight' ? formatMomWeight(v, units) : formatHeight(v, units));
 
 /** Weight: a dot. Height: a diamond (drawn as a path, no transforms). Different shapes even though each chart has one series. */
 function mark(kind: Kind, x: number, y: number): string {
-  if (kind === 'weight') return `<circle cx="${x}" cy="${y}" r="4" class="gc-dot" />`;
+  if (kind !== 'height') return `<circle cx="${x}" cy="${y}" r="4" class="gc-dot" />`;
   const r = 5;
   return `<path d="M${x} ${f1(y - r)}L${f1(x + r)} ${y}L${x} ${f1(y + r)}L${f1(x - r)} ${y}Z" class="gc-dot" />`;
 }
@@ -58,7 +59,7 @@ export function growthChartSvg(points: GrowthPoint[], kind: Kind, units: GrowthU
       ? `<text x="${x(t0)}" y="${H - 6}" class="gc-tick" text-anchor="middle">${shortDate(t0)}</text>`
       : `<text x="${M.l}" y="${H - 6}" class="gc-tick" text-anchor="start">${shortDate(t0)}</text><text x="${W - M.r}" y="${H - 6}" class="gc-tick" text-anchor="end">${shortDate(t1)}</text>`;
   const line = points.length > 1 ? `<polyline points="${points.map((p, i) => `${x(p.at)},${y(vals[i])}`).join(' ')}" class="gc-line" />` : '';
-  const emoji = kind === 'weight' ? '⚖️' : '📏';
+  const emoji = { weight: '⚖️', height: '📏', momweight: '👩' }[kind];
   const marks = points
     .map((p, i) => {
       const cx = x(p.at);

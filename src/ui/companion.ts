@@ -187,6 +187,8 @@ const REACTIONS: Record<CardId, { log?: Reaction; start?: Reaction; stop?: React
   weight: { log: 'growth' },
   height: { log: 'growth' },
   mood: { log: 'settled' }, // a soft sigh and hearts, the same whatever the mood
+  momweight: { log: 'settled' }, // the same whatever the number
+  snack: { log: 'cheer' },
 };
 
 /**

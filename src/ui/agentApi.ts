@@ -6,6 +6,7 @@ import { app, settings, today } from '../core/log';
 import { toMarkdown } from '../core/markdown';
 import { logCard, startCard, stopCard, toggleCard, type OpResult } from '../core/ops';
 import { patterns } from '../core/stats';
+import { formatMomWeight } from '../core/mom';
 import { formatHeight, formatWeight, growthSeries, growthUnits } from '../core/growth';
 import { entryLabel, entrySummary, summary } from '../core/status';
 import type { LogEvent } from '../core/types';
@@ -46,7 +47,7 @@ export interface ActOptions {
   mood?: number | string;
   /** Mood check-in: e.g. ['anxious', 'tearful'] (or a comma-separated string). */
   feelings?: string[] | string;
-  /** Medicine: its name (needed), and optionally a dose and its unit. */
+  /** Medicine: its name (needed; also what a snack was, optional), and optionally a dose and its unit. */
   name?: string;
   dose?: number;
   unit?: 'ml' | 'drops' | 'mg';
@@ -115,6 +116,8 @@ export const RECIPES: { ask: string; code: string; note: string }[] = [
   { ask: 'Log a dirty diaper, a small green one', code: "tinylog.log('dirty', { color: 'green', size: 'small' })", note: 'Both optional; color is yellow, orange, green, brown, black, red or white (white/grey), size small, medium or large. Record the color as said; never say whether it is normal. If they are worried, the baby\'s doctor is the one to ask.' },
   { ask: 'Log a weight from today\'s checkup', code: "tinylog.log('weight', { kg: 6.4 })", note: 'Or { lb: 14, oz: 2 } or { g: 6400 }. Height: tinylog.log(\'height\', { cm: 61.5 }) or { inches: 24.25 }. tinylog.growth() lists every measurement.' },
   { ask: 'Log how I\'m feeling', code: "tinylog.log('mood', { mood: 'low', feelings: ['anxious', 'tearful'] })", note: 'The parent\'s own check-in: mood 1–5 or very-low, low, okay, good, great; feelings are optional (calm, hopeful, connected, anxious, tearful, irritable, overwhelmed, numb, lonely). Kept out of markdown(); it describes, never diagnoses.' },
+  { ask: 'Log my own weight', code: "tinylog.log('mom-weight', { kg: 68.4 })", note: 'The mother\'s, not the baby\'s; or { lb: 150.8 }. tinylog.growth().momWeight lists them. Kept out of markdown(). Report the number only; never comment on it, compare it or suggest a goal.' },
+  { ask: 'Log a snack I had', code: "tinylog.log('snack', { name: 'Apple' })", note: 'The mother\'s own; name is optional. state().last.snack and today.snacks have the latest. A record only: no calories or diet advice.' },
   { ask: 'Log a dose of vitamin D', code: "tinylog.log('medicine', { name: 'Vitamin D', dose: 1, unit: 'drops' })", note: 'Any medicine or vitamin by name; dose and unit (ml, drops, mg) are optional. state().last.med says when one was last given. Record what was given; never suggest a dose or when the next one is due.' },
   { ask: 'Log a temperature reading', code: "tinylog.log('temp', { c: 37.8, site: 'ear' })", note: 'Or { f: 100.1 }; site is optional (forehead, ear, armpit, rectal, mouth). state().last.temp has the latest. Report the reading as it is; never call it a fever or say what to do. If they are worried, the baby\'s doctor is the one to ask.' },
   { ask: 'Log the vaccines from today\'s checkup', code: "tinylog.log('vaccines', { vaccines: ['DTaP', 'Hib', 'PCV'] })", note: 'Any names, any number per visit; the list is optional. state().last.vaccine says the last ones given. A record only: never say which vaccines are due or when, that is for the baby\'s doctor.' },
@@ -125,7 +128,7 @@ export const RECIPES: { ask: string; code: string; note: string }[] = [
 ];
 
 const HELP = `tinylog: baby tracker scripting API (window.tinylog). Data stays in this browser.
-All calls are synchronous. Names: feed, bottle, breast, wet, dirty, both, nap, night, sleep, tummy, pump, fussy, spitup, bath, books, music, doctor, medicine, vaccines, temp, weight, height, mood.
+All calls are synchronous. Names: feed, bottle, breast, wet, dirty, both, nap, night, sleep, tummy, pump, fussy, spitup, bath, books, music, doctor, medicine, vaccines, temp, weight, height, mood, mom-weight, snack.
 
 tinylog.state()                        what's going on now, the last of each thing, today's totals
 tinylog.log(what, opts?)               log it now (timed things toggle); opts:
@@ -135,7 +138,7 @@ tinylog.log(what, opts?)               log it now (timed things toggle); opts:
                                          color: 'yellow'|'orange'|'green'|'brown'|'black'|'red'|'white', size: 'small'|'medium'|'large'  (dirty diapers)
                                          kg, g, lb, oz  (weight; on a weight oz is weight)  cm, inches  (height),
                                          mood: 1-5|'very-low'|'low'|'okay'|'good'|'great', feelings: [...]  (mood check-in),
-                                         name, dose, unit: 'ml'|'drops'|'mg'  (medicine; name needed),
+                                         name, dose, unit: 'ml'|'drops'|'mg'  (medicine; name needed. A snack takes an optional name),
                                          vaccines: ['DTaP', ...]  (vaccines; optional),
                                          c or f, site: 'forehead'|'ear'|'armpit'|'rectal'|'mouth'  (temp; a reading needed) }
 tinylog.start(what, opts?)             start nap / night / tummy / pump / fussy
@@ -145,7 +148,7 @@ tinylog.entries(day?)                  a day's entries ('YYYY-MM-DD', default to
 tinylog.undo()                         undo the last change made in the app (within 5 minutes)
 tinylog.markdown(days = 1)             the last N days as Markdown
 tinylog.patterns(days = 7)             typical naps, bedtime, feeds… (descriptive, not advice)
-tinylog.growth()                       every weight and height, oldest first
+tinylog.growth()                       every weight and height (and mom's weight), oldest first
 
 Common requests:
 ${RECIPES.map((r) => `- ${r.ask}\n    ${r.code}\n    ${r.note}`).join('\n')}`;
@@ -174,7 +177,7 @@ export function createAgentApi() {
         now: iso(now),
         ongoing,
         awakeMinutes: asleep ? null : wake !== undefined ? Math.round((now - wake) / MIN) : null,
-        last: { feed: last('feed'), wet: last('wet'), dirty: last('dirty'), nap: last('nap'), night: last('night'), tummy: last('tummy'), pump: last('pump'), spitup: last('spitup'), bath: last('bath'), books: last('books'), music: last('music'), med: last('med'), vaccine: last('vaccine'), temp: last('temp'), weight: last('weight'), height: last('height'), mood: last('mood') },
+        last: { feed: last('feed'), wet: last('wet'), dirty: last('dirty'), nap: last('nap'), night: last('night'), tummy: last('tummy'), pump: last('pump'), spitup: last('spitup'), bath: last('bath'), books: last('books'), music: last('music'), med: last('med'), vaccine: last('vaccine'), temp: last('temp'), weight: last('weight'), height: last('height'), mood: last('mood'), momweight: last('momweight'), snack: last('snack') },
         today: {
           feeds: t.feeds,
           bottleMl: t.bottleMl,
@@ -190,6 +193,7 @@ export function createAgentApi() {
           songs: t.songs,
           meds: t.meds,
           vaccines: t.vaccines,
+          snacks: t.snacks,
         },
       };
     },
@@ -218,6 +222,7 @@ export function createAgentApi() {
       return {
         weight: growthSeries(events, 'weight', now).map((p) => ({ at: iso(p.at), grams: p.value, text: formatWeight(p.value, units) })),
         height: growthSeries(events, 'height', now).map((p) => ({ at: iso(p.at), cm: p.value, text: formatHeight(p.value, units) })),
+        momWeight: growthSeries(events, 'momweight', now).map((p) => ({ at: iso(p.at), grams: p.value, text: formatMomWeight(p.value, units) })),
       };
     },
     patterns(days = 7) {

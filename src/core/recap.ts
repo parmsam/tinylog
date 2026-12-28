@@ -1,3 +1,4 @@
+import { isParentEvent } from './cards';
 import { dayTotals, type DayTotals } from './daily';
 import { addDays, dayKey, dayRange, eventsForDay, spanEnd } from './days';
 import type { DayNote, LogEvent } from './types';
@@ -30,7 +31,7 @@ export function recap(events: LogEvent[], notes: Record<string, DayNote>, day: s
   const longest = longestSleep(live, day, dayStartHour, now);
   let longestOfWeek = false;
   if (longest) {
-    const first = live.reduce((m, e) => Math.min(m, e.at), Infinity);
+    const first = live.reduce((m, e) => (isParentEvent(e) ? m : Math.min(m, e.at)), Infinity);
     const firstDay = Number.isFinite(first) ? dayKey(first, dayStartHour) : day;
     const others: number[] = [];
     for (let i = 1; i <= 6; i++) {

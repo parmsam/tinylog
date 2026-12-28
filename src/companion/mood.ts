@@ -132,6 +132,9 @@ export function momentFor(
   if (what === 'log' && card === 'height') return say('cheer', ['Measured{to} · standing tall', 'All stretched out{to} · noted!']);
   // The parent's mood check-in: the same kind words whatever was picked, never about the mood itself.
   if (what === 'log' && card === 'mood') return say('settled', ['Thanks for checking in', 'Checked in · {buddy} is here with you', 'Noted · one moment at a time']);
+  // The mother's weight and snacks: warm, never about the number or the food.
+  if (what === 'log' && card === 'momweight') return say('settled', ['Noted · {buddy} is here with you', 'All noted · you’re looking after two', 'Noted · one day at a time']);
+  if (what === 'log' && card === 'snack') return say('cheer', ['Snack time for you · {buddy} approves', 'A little something for you', 'Snack noted · {buddy} wants a bite']);
   // Medicines: about being looked after, never about the medicine or the dose.
   if (what === 'log' && card === 'med') return say('settled', ['Noted{to} · all looked after', 'Medicine noted · {buddy} sends a hug', 'All noted{to}']);
   // Temperature: company, never about the number.

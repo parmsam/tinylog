@@ -43,6 +43,8 @@
   --c-vaccine: #8fb8ff;
   --c-temp: #ff9f7a;
   --c-mood: #f2a3b3;
+  --c-momweight: #a9d6c0;
+  --c-snack: #f28b82;
 
   /* Chart series: fewer, validated colors (dataviz validator, dark surface #221c30, adjacent order feed → sleep → tummy → diaper → pump → fussy).
      Charts give every series its own lane and a distinct mark shape, since sleep/diaper and tummy/pump are too close all-pairs. */
@@ -104,6 +106,8 @@
   --c-vaccine: #3f74d1;
   --c-temp: #d0602f;
   --c-mood: #c75b74;
+  --c-momweight: #3f8f70;
+  --c-snack: #c9483f;
 
   /* Chart series, light surface #fffaf5 (validated). */
   --puff: #ffffff;
@@ -155,6 +159,8 @@
   --c-vaccine: #9a98a8;
   --c-temp: #c88a6a;
   --c-mood: #c48e96;
+  --c-momweight: #a3a07c;
+  --c-snack: #c48068;
   --muted: color-mix(in oklab, var(--text) 58%, transparent);
   --danger: #d77b5f;
 }

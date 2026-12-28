@@ -8,6 +8,7 @@ import { patterns } from '../core/stats';
 import { patternsHtml } from '../viz/patternsView';
 import { dayStripSvg } from '../viz/dayStrip';
 import { growthHtml } from '../viz/growthChart';
+import { momHtml } from '../viz/momView';
 import { moodHtml, supportHtml } from '../viz/moodChart';
 import { moodMarkdown } from '../core/wellbeing';
 import { vaccineRecord } from '../core/vaccines';
@@ -128,6 +129,7 @@ function render(dialog: HTMLDialogElement) {
   const prefs = settings.get();
   // The mood card is the parent's own: shown when its button is on or there are check-ins.
   const showMood = !prefs.hiddenCards.includes('mood') || s.events.some((e) => e.type === 'mood' && !e.deleted);
+  const showMom = ['momweight', 'snack'].some((id) => !prefs.hiddenCards.includes(id)) || s.events.some((e) => (e.type === 'momweight' || e.type === 'snack') && !e.deleted);
   dialog.innerHTML = `<div class="trends">
     <div class="sheet-head"><h2 id="trends-title">Trends</h2>
       <button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -171,6 +173,12 @@ function render(dialog: HTMLDialogElement) {
       <p class="hint">What was given and when, as logged here. The baby’s official record is with the doctor.</p>
       ${vaccineHtml(now)}
     </section>
+
+    ${showMom ? `<section class="viz-card" aria-labelledby="mom-title">
+      <h3 id="mom-title">👩 For mom</h3>
+      <p class="hint">Your own weight and snacks, kept out of the baby’s totals and Markdown log.</p>
+      ${momHtml(s.events, last, range, prefs, now)}
+    </section>` : ''}
 
     ${showMood ? `<section class="viz-card" aria-labelledby="mood-title">
       <h3 id="mood-title">🌷 Parent mood</h3>

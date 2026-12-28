@@ -421,6 +421,42 @@ test.describe('data', () => {
     await expect(entries(page).first()).toContainText('4.1 oz');
   });
 
+  test("mom's weight and snacks: her own cards, kept apart from the baby's", async ({ page }) => {
+    await open(page);
+    const s = page.locator('#sheet form');
+    await expect(card(page, 'momweight').locator('.card-tag')).toHaveText('For you');
+    await page.keyboard.press('1');
+    await s.getByRole('button', { name: 'Save' }).click();
+    await expect(s.getByRole('alert')).toHaveText('Enter the weight.');
+    await s.getByText('lb', { exact: true }).click();
+    await s.getByLabel('Weight (lb)').fill('150.8');
+    await expect(s.locator('[data-conv]')).toHaveText('= 68.4 kg');
+    await s.getByRole('button', { name: 'Save' }).click();
+    await expect(card(page, 'momweight')).toContainText('68.4 kg');
+    await expect(card(page, 'weight')).toContainText('Add a weight');
+
+    // A snack is one tap; its name can be added after.
+    await card(page, 'snack').click();
+    await expect(card(page, 'snack')).toContainText('1 today');
+    await toastEl(page).getByRole('button', { name: 'Details' }).click();
+    await s.getByLabel('What was it?').fill('Apple');
+    await s.getByRole('button', { name: 'Save' }).click();
+    await expect(card(page, 'snack')).toContainText('Apple');
+
+    // The next one offers it as a recent pick.
+    await card(page, 'snack').click({ button: 'right' });
+    await s.locator('.med-pick', { hasText: 'Apple' }).click();
+    await expect(s.getByLabel('What was it?')).toHaveValue('Apple');
+    await s.getByRole('button', { name: 'Save' }).click();
+    await expect(card(page, 'snack')).toContainText('2 today');
+
+    await page.keyboard.press('g');
+    const mom = page.locator('#trends section', { hasText: 'For mom' });
+    await expect(mom.locator('.growth-chart [data-tip]')).toHaveCount(1);
+    await expect(mom.locator('.snack-table tbody tr')).toContainText('Apple, Apple');
+    expect(await page.evaluate(() => window.tinylog.markdown(1))).not.toContain('Apple');
+  });
+
   test('spit-ups and books are one tap each and count up for the day', async ({ page }) => {
     await open(page);
     await card(page, 'spitup').click();

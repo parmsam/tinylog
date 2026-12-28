@@ -1,4 +1,4 @@
-export type EventType = 'feed' | 'diaper' | 'sleep' | 'tummy' | 'pump' | 'fussy' | 'spitup' | 'bath' | 'book' | 'music' | 'doctor' | 'weight' | 'height' | 'mood' | 'med' | 'vaccine' | 'temp' | 'note';
+export type EventType = 'feed' | 'diaper' | 'sleep' | 'tummy' | 'pump' | 'fussy' | 'spitup' | 'bath' | 'book' | 'music' | 'doctor' | 'weight' | 'height' | 'mood' | 'med' | 'vaccine' | 'temp' | 'momweight' | 'snack' | 'note';
 
 export type Side = 'L' | 'R' | 'both';
 
@@ -42,7 +42,7 @@ export interface Detail {
   poopAmount?: PoopAmount;
   sleep?: 'nap' | 'night';
   where?: SleepPlace; // sleep
-  /** Weight in grams (0.1 g steps, so lb/oz round-trip); displayed in the user's growth units. */
+  /** Weight in grams, the baby's or the mother's (0.1 g steps, so lb/oz round-trip); displayed in the user's growth units. */
   grams?: number;
   /** Height (length) in cm (0.01 cm steps, so inches round-trip). */
   cm?: number;
@@ -60,6 +60,8 @@ export interface Detail {
   /** Body temperature in °C (to 0.01, so °F readings round-trip), and optionally where it was taken. */
   tempC?: number;
   tempSite?: TempSite;
+  /** The mother's snack: what it was (free text), optional. */
+  snack?: string;
   note?: string;
 }
 

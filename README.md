@@ -32,6 +32,7 @@ On iPhone, Safari can clear data for sites that aren't installed, so installing 
 - **Temperature.** A 🌡️ card: tap, type the reading in °C or °F (the other is shown as you type) and where it was taken if you like. The card shows the latest reading as it is, never labelled; Settings picks °C or °F.
 - **Vaccines.** A 💉 card (off by default: turn it on in Settings → Buttons, or press <kbd>Z</kbd>): tick the shots given at a visit, type any others, or log it without names. Trends keeps a list of every vaccine by date to bring to a checkup. It never says what's due.
 - **Parent mood.** A 🌷 card for the parent, tagged "For you" so it's not mistaken for the baby's: tap to check in (very low to great, plus optional feelings like anxious or overwhelmed), to keep an eye on postpartum mood. Trends shows your check-ins with their own Markdown export; they stay out of the baby's log. A "Need support?" note with helpline numbers is always one tap away. It describes, never diagnoses.
+- **Mom's weight and snacks.** 👩 and 🍎 cards for the mother, also tagged "For you". Weight asks for the number in kg or lb. A snack is one tap; hold the card to say what it was, with recent ones a tap away. Trends has a weight chart and the snacks by day. Both stay out of the baby's totals and Markdown log, and there are no goals, calories or comments.
 - **Your buttons.** Settings → Buttons hides the cards you don't use.
 - **One day at a time.** Step back through days to fill in or fix entries. A night that crosses midnight shows on both days, and each day has its own note.
 
@@ -87,6 +88,8 @@ Press <kbd>?</kbd> in the app to see them all.
 | <kbd>N</kbd> <kbd>S</kbd> | Start / stop a nap, night sleep |
 | <kbd>T</kbd> <kbd>P</kbd> <kbd>C</kbd> | Start / stop tummy time, pump, fussy |
 | <kbd>X</kbd> <kbd>B</kbd> <kbd>L</kbd> <kbd>J</kbd> <kbd>O</kbd> <kbd>V</kbd> <kbd>Z</kbd> <kbd>Y</kbd> | Spit-up, bath, book, song, doctor visit, medicine, vaccines, temperature |
+| <kbd>E</kbd> <kbd>H</kbd> | Weight, height |
+| <kbd>I</kbd> <kbd>1</kbd> <kbd>Q</kbd> | For the parent: mood, mom's weight, mom's snack |
 | <kbd>U</kbd> | Undo |
 | <kbd>←</kbd> <kbd>→</kbd> <kbd>.</kbd> | Previous / next day, back to today |
 | <kbd>G</kbd> <kbd>A</kbd> <kbd>R</kbd> <kbd>K</kbd> | Trends, bedside display, day recap, coins & rewards |
@@ -109,6 +112,8 @@ Any link with `?do=` logs something when opened, with the usual Undo. **Settings
 | `?do=log&what=temp&c=37.8&site=ear` | Log a temperature (`f=100.1` works too; `site` is optional) |
 | `?do=log&what=vaccines&vaccines=DTaP,Hib` | Log vaccines (the names are optional) |
 | `?do=log&what=mood&mood=low&feelings=anxious` | Log a mood check-in (`mood` 1–5 or very-low, low, okay, good, great) |
+| `?do=log&what=mom-weight&kg=68.4` | Log mom's weight (`lb=150.8` works too) |
+| `?do=log&what=snack&name=Apple` | Log a snack for mom (`name` is optional) |
 
 - **iPhone:** in the Shortcuts app, tap New Shortcut → **Open URLs**, paste a link and name it "Wet diaper". Then say "Hey Siri, wet diaper". Links open in Safari, which has its own storage, separate from the Home Screen app. So if you log by Siri, either use tinylog in Safari on that phone or merge the two with Share with partner.
 - **Android and desktop:** long-press the installed app's icon for Feed, Wet, Dirty and Sleep.
