@@ -181,7 +181,7 @@ test.describe('tips', () => {
     const next = banner.getByRole('button', { name: 'Next tip' });
     // The Android phone project also gets the install tip, right after the welcome.
     const android = test.info().project.name === 'mobile';
-    const total = android ? 9 : 8;
+    const total = android ? 10 : 9;
     await expect(banner).toContainText('Tap a card');
     await expect(banner.locator('.tip-count')).toHaveText(`1/${total}`);
     await next.click();
@@ -193,7 +193,7 @@ test.describe('tips', () => {
     await expect(banner).toContainText('Share with partner');
     await expect(banner.locator('.tip-count')).toHaveText(`${android ? 3 : 2}/${total}`);
     await page.screenshot({ path: test.info().outputPath('tips.png') });
-    for (let i = 0; i < 6; i++) await next.click();
+    for (let i = 0; i < 7; i++) await next.click();
     await expect(banner).toContainText('Shortcuts & Siri');
     await next.click();
     await expect(banner).toContainText('Tap a card');
@@ -209,6 +209,18 @@ test.describe('tips', () => {
     await page.getByRole('button', { name: 'Show tips again' }).click();
     await expect(banner).toContainText('Tap a card');
     await expect(banner.locator('.tip-count')).toHaveText(`1/${total}`);
+  });
+
+  test('after a few entries, a tip says what holding a card is for', async ({ page }) => {
+    const seen = { settings: { tipsSeen: ['welcome', 'install-android', 'edit'] } };
+    const feeds = (n: number) => Array.from({ length: n }, (_, i) => ev('feed', Date.now() - (i + 1) * 20 * MIN));
+    await open(page, { ...seen, events: feeds(4) });
+    const banner = page.locator('#banner');
+    await expect(banner).toBeHidden();
+    await card(page, 'wet').click();
+    await expect(banner).toContainText('Hold a card');
+    await banner.getByRole('button', { name: 'Got it' }).click();
+    await expect(banner).not.toContainText('Hold a card');
   });
 
   test('Settings has an install guide, with the steps for this phone first', async ({ page }) => {

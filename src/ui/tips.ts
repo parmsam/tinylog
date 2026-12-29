@@ -49,6 +49,11 @@ const TIPS: Tip[] = [
     html: `<span>✏️ <b>Tap any entry</b> in the log to fix its time, add details or delete it.</span>`,
   },
   {
+    id: 'hold',
+    when: () => entries() >= 5,
+    html: `<span>👆 <b>Hold a card</b> for more: bottle amount, minutes per side, diaper color, where a nap happened, or what mom snacked on.</span>`,
+  },
+  {
     id: 'coins',
     when: () => entries() >= 5,
     html: `<span>🪙 Every entry earns a coin. <b>Tap the coins</b> by the companion for medals and unlocks: hats, bow ties and new friends.</span>`,
